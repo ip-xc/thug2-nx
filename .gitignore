@@ -1,0 +1,54 @@
+# Nothing from the game, nothing built. Folder patterns are anchored to the repository root (leading /): unanchored
+# ones such as "generated/" or "build*/" also matched third_party/uam/generated and zydis' Generated folders (git on
+# Windows ignores case), which then went missing from mvp-nx's repository.
+*.xbe
+*.iso
+/game/assets
+/game-dump-lux/
+/game/generated/
+/nvk_sdk/
+/switch_sd/
+/build-switch/
+/build-tools/
+/build-pc/
+/out/
+*.nro
+*.nacp
+*.elf
+*.nso
+*.exe
+*.dll
+*.pdb
+*.o
+*.a
+*.rlib
+*.log
+/logs/
+/screenshots/
+/shadercache/
+/hdd/
+
+# the game's cover art as the NRO icon belongs to Activision: kept local
+/switch/icon.jpg
+
+# private working diary (local paths, test sessions)
+CLAUDE.local.md
+
+# screenshots from the game (Activision content), local problem/reference pairs only
+/problems-reference/
+
+# analysis, comparison and test tooling: not needed to build or package the NRO
+/tools/analysis/
+/tools/compare_png.py
+/tools/compare_route.txt
+/tools/compare_run.ps1
+/tools/eden_shot.ps1
+/tools/prof_report.py
+/tools/make_licenses.py
+/tools/dk_shaders/
+/tools/dk_test/
+/tools/nvk_test/
+# PC host and settings inherited from mvp-nx
+/pc/
+/tools/build_pc.cmd
+/switch/mvp05-settings.toml

@@ -1,0 +1,66 @@
+# Tony Hawk's Underground 2 for Switch - settings (this file goes next to thug2.nro, in sdmc:/switch/thug2/)
+# If you delete it, the game uses these same defaults. Details on the performance options: GRAPHICSMODS.md.
+# The resolution is the screen's (1280x720 handheld, 1920x1080 docked).
+
+# Internal resolution in % of the screen's height (100 = native). Lower it (75, say) if the GPU is the limit.
+render_percent = 100
+
+# Frame rate cap (0 = none). Keep 60: THUG2's game speed follows the frame rate (observed in testing: below 60 fps
+# the game runs in slow motion rather than choppier), so a lower cap slows the game down.
+fps_cap = 60
+
+# Vertical sync (no tearing).
+vsync = true
+
+# true (default): the game believes the TV is a 720p HDTV (widescreen menus and HUD).
+xbox_720p = true
+
+# Anisotropic filtering: 0 = what the game asks for; 2, 4, 8 or 16 to force it (costs GPU time).
+anisotropic_filtering = 0
+
+# A/B/X/Y: false (default) = by position, like an Xbox controller: bottom B = Xbox A (ollie), right A = Xbox B,
+# left Y = Xbox X, top X = Xbox Y. true = by letter (Switch A = Xbox A).
+# L / R = the Xbox L / R triggers, ZL / ZR = the Xbox white / black buttons, + = Start, - = Back.
+buttons_by_name = false
+
+# deko3d is the only renderer in this build (no NVK).
+renderer = "deko3d"
+
+# deko3d: each draw's data written to CPU-cached memory (faster). If shapes break or flicker, try false.
+deko3d_cached_upload = true
+
+# deko3d: a texture the game may have changed without locking it is checked in full once every this many frames.
+# 1 = every frame (slower). If a texture is slow to update, try 1.
+texture_check_frames = 8
+
+# Performance: vertex and index data that did not change since an earlier frame is drawn from a GPU copy instead of
+# being uploaded again (every reuse is checked byte for byte). false = upload everything every frame.
+geometry_cache = true
+
+# Performance: only the render states the game changed since the last draw are sent to the render thread.
+state_tracking = true
+
+# Performance: the game copies each draw's vertices as it makes the draw and does not wait for the render thread.
+draw_copy = true
+
+# Performance: constants equal to the previous draw's are reused instead of uploaded again.
+reuse_constants = true
+
+# Performance (experimental): microseconds the render thread waits awake before sleeping. 0 = sleep at once.
+render_spin_us = 0
+
+# Clocks in MHz (0 = the console's own, untouched). Applied at start and when docking or undocking; the console's
+# are restored on exit. Official maximums: CPU 1785, GPU 921 (handheld games use up to 460), memory 1600.
+# Stock: CPU 1020; GPU 307-460 handheld, 768 docked; memory 1331 handheld, 1600 docked.
+# cpu_mhz = 1785 (default) is the console's own boost clock: THUG2's game logic and the render thread are CPU bound.
+# If you use sys-clk or Horizon OC, set cpu_mhz = 0 and set the clocks in its profile for this game instead.
+cpu_mhz = 1785
+gpu_mhz = 0
+mem_mhz = 0
+
+# true: Status Monitor Overlay / Horizon OC Monitor show FPS and resolution, ReverseNX-RT's mode is followed.
+# Needs SaltyNX; without it, it does nothing.
+saltynx = true
+
+# For development: a sampling profiler writing logs/prof.bin (does not work in emulators). Leave false to play.
+profile = false
