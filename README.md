@@ -1,5 +1,9 @@
 # thug2-nx
 
+<p align="center">
+  <img src="hero.png" />
+</p>
+
 **Tony Hawk's Underground 2** (original Xbox, 2004) on the **Nintendo Switch**, statically recompiled from the Xbox
 executable into a native ARM64 homebrew program (`.nro`). No emulator: the game's x86 code was translated to C++ ahead
 of time, and a runtime stands in for the Xbox kernel, Direct3D 8 (drawn with **deko3d**, the Switch's own low level
