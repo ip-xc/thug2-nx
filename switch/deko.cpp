@@ -108,6 +108,69 @@ O vs(uint id : SV_VertexID) {
 float psmain(O i) : SV_Depth { return img.SampleLevel(ps, i.uv, 0); }
 )";
 
+// THUG2: the FPS counter (fps_counter in the settings, or + and - held together for 3 s): up to 16 characters of a
+// 5x7 pixel font over a dark box. Each character's 35 pixels come in two uints (bit row * 5 + column), so the shader
+// needs no font of its own. box: columns and rows of font pixels in the box, characters
+const char* kHudHlsl = R"(
+cbuffer B : register(b1) { float4 box; uint4 glyphs[8]; };
+struct O { float4 p : SV_Position; float2 uv : TEXCOORD0; };
+O vs(uint id : SV_VertexID) {
+    O o;
+    float2 t = float2((id << 1) & 2, id & 2);
+    o.p = float4(t * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = t;
+    return o;
+}
+float4 psmain(O i) : SV_Target {
+    int2 c = int2(floor(i.uv * box.xy)) - 1;
+    int ch = c.x / 6, col = c.x - ch * 6;
+    if (c.x >= 0 && c.y >= 0 && c.y < 7 && col < 5 && ch < (int)box.z) {
+        uint b = (uint)(c.y * 5 + col);
+        uint w = glyphs[ch >> 1][((ch & 1) << 1) | (b >> 5)];
+        if ((w >> (b & 31)) & 1) return float4(1, 1, 1, 1);
+    }
+    return float4(0, 0, 0, 0.6);
+}
+)";
+
+constexpr int kHudChars = 16;
+
+// the 5x7 font of the counter: the characters it writes
+struct HudGlyph {
+    char c;
+    const char* rows[7];
+};
+constexpr HudGlyph kHudFont[] = {
+    {'0', {"01110", "10001", "10011", "10101", "11001", "10001", "01110"}},
+    {'1', {"00100", "01100", "00100", "00100", "00100", "00100", "01110"}},
+    {'2', {"01110", "10001", "00001", "00010", "00100", "01000", "11111"}},
+    {'3', {"11110", "00001", "00001", "01110", "00001", "00001", "11110"}},
+    {'4', {"00010", "00110", "01010", "10010", "11111", "00010", "00010"}},
+    {'5', {"11111", "10000", "11110", "00001", "00001", "10001", "01110"}},
+    {'6', {"00110", "01000", "10000", "11110", "10001", "10001", "01110"}},
+    {'7', {"11111", "00001", "00010", "00100", "01000", "01000", "01000"}},
+    {'8', {"01110", "10001", "10001", "01110", "10001", "10001", "01110"}},
+    {'9', {"01110", "10001", "10001", "01111", "00001", "00010", "01100"}},
+    {'.', {"00000", "00000", "00000", "00000", "00000", "01100", "01100"}},
+    {'F', {"11111", "10000", "10000", "11110", "10000", "10000", "10000"}},
+    {'P', {"11110", "10001", "10001", "11110", "10000", "10000", "10000"}},
+    {'S', {"01111", "10000", "10000", "01110", "00001", "00001", "11110"}},
+    {'m', {"00000", "00000", "11010", "10101", "10101", "10101", "10101"}},
+    {'s', {"00000", "00000", "01111", "10000", "01110", "00001", "11110"}},
+};
+
+uint64_t HudBits(char c) {
+    for (const HudGlyph& g : kHudFont) {
+        if (g.c != c) continue;
+        uint64_t bits = 0;
+        for (int r = 0; r < 7; r++)
+            for (int x = 0; x < 5; x++)
+                if (g.rows[r][x] == '1') bits |= uint64_t(1) << (r * 5 + x);
+        return bits;
+    }
+    return 0;  // a space, or a character the font does not have
+}
+
 // ---- the console's values as deko3d's
 
 DkBlendFactor Blend(uint32_t v, bool alpha) {
@@ -436,6 +499,14 @@ private:
     void SaveShot(Target& t);
     void SyncLocked(uint32_t data);
     void LogPerf();
+    // THUG2: the FPS counter, top right over the swapchain image v
+    void UpdateHud();
+    void DrawHud(const DkImageView& v);
+    bool hud_on_ = false;
+    char hud_text_[kHudChars + 1] = {};
+    uint64_t hud_frames_ = 0;
+    std::chrono::steady_clock::time_point hud_t_{}, hud_hold_{};
+    bool hud_held_ = false, hud_toggled_ = false;
 
     dk::Device device_;
     dk::Core core_;
@@ -2139,6 +2210,97 @@ void DekoBackend::DrawFrame(Target* t, int image) {
     SetViewport((w - vw) / 2, (h - vh) / 2, vw, vh);
     SetScissor(0, 0, int32_t(w), int32_t(h));
     dkCmdBufDraw(cmd, DkPrimitive_Triangles, 3, 1, 0, 0);
+    if (hud_on_) DrawHud(v);
+}
+
+// THUG2: + and - held together for 3 s switch the counter on or off; its numbers are the last half second's
+void DekoBackend::UpdateHud() {
+    auto now = std::chrono::steady_clock::now();
+    if (presents_ == 0) {
+        hud_on_ = host::FpsCounter();
+        hud_t_ = now;
+    }
+    constexpr uint64_t kBoth = HidNpadButton_Plus | HidNpadButton_Minus;
+    if ((input::NavButtons() & kBoth) == kBoth) {
+        if (!hud_held_) hud_hold_ = now;
+        hud_held_ = true;
+        if (!hud_toggled_ && now - hud_hold_ >= std::chrono::seconds(3)) {
+            hud_toggled_ = true;
+            hud_on_ = !hud_on_;
+            hud_text_[0] = 0;
+            hud_t_ = now;
+            hud_frames_ = presents_;
+            LOGR("FPS counter %s", hud_on_ ? "on" : "off");
+        }
+    } else {
+        hud_held_ = hud_toggled_ = false;
+    }
+    if (!hud_on_) return;
+    double el = std::chrono::duration<double>(now - hud_t_).count();
+    uint64_t n = presents_ - hud_frames_;
+    if (el < 0.5 || n == 0) return;
+    std::snprintf(hud_text_, sizeof(hud_text_), "%.0f FPS %.1f ms", double(n) / el, el * 1000.0 / double(n));
+    hud_t_ = now;
+    hud_frames_ = presents_;
+}
+
+void DekoBackend::DrawHud(const DkImageView& v) {
+    int n = int(std::strlen(hud_text_));
+    if (n == 0) return;
+    uint64_t hv, hp;
+    const DkShader* vs = Module(kHudHlsl, "vs", vkshader::Stage::Vertex, hv);
+    const DkShader* ps = Module(kHudHlsl, "psmain", vkshader::Stage::Pixel, hp);
+    if (!vs || !ps) return;
+    // font pixels: 1 of margin around, 6 a character (5 and a gap), 7 high
+    float cols = float(n * 6 + 1), rows = 9;
+    struct {
+        float box[4];
+        uint32_t glyphs[32];
+    } c = {{cols, rows, float(n), 0}, {}};
+    for (int i = 0; i < n; i++) {
+        uint64_t b = HudBits(hud_text_[i]);
+        c.glyphs[i * 2] = uint32_t(b);
+        c.glyphs[i * 2 + 1] = uint32_t(b >> 32);
+    }
+    Upload cb = Constants(&c, sizeof(c));
+    dkCmdBufBindRenderTarget(Cb(), &v, nullptr);  // the upload may have ended the slot
+    Barrier();
+    DkCmdBuf cmd = Cb();
+    const DkShader* pair[] = {vs, ps};
+    dkCmdBufBindShaders(cmd, DkStageFlag_GraphicsMask, pair, 2);
+    dkCmdBufBindUniformBuffer(cmd, DkStage_Vertex, 1, cb.gpu, kUboRange);
+    dkCmdBufBindUniformBuffer(cmd, DkStage_Fragment, 1, cb.gpu, kUboRange);
+    DkRasterizerState rs;
+    dkRasterizerStateDefaults(&rs);
+    rs.cullMode = DkFace_None;
+    dkCmdBufBindRasterizerState(cmd, &rs);
+    DkDepthStencilState ds;
+    dkDepthStencilStateDefaults(&ds);
+    ds.depthTestEnable = ds.depthWriteEnable = false;
+    dkCmdBufBindDepthStencilState(cmd, &ds);
+    DkColorState cs;
+    dkColorStateDefaults(&cs);
+    cs.blendEnableMask = 1;
+    dkCmdBufBindColorState(cmd, &cs);
+    DkBlendState bs;
+    dkBlendStateDefaults(&bs);
+    bs.colorBlendOp = bs.alphaBlendOp = DkBlendOp_Add;
+    bs.srcColorBlendFactor = DkBlendFactor_SrcAlpha;
+    bs.dstColorBlendFactor = DkBlendFactor_InvSrcAlpha;
+    bs.srcAlphaBlendFactor = DkBlendFactor_Zero;
+    bs.dstAlphaBlendFactor = DkBlendFactor_One;
+    dkCmdBufBindBlendState(cmd, 0, &bs);
+    DkColorWriteState cw;
+    dkColorWriteStateDefaults(&cw);
+    dkCmdBufBindColorWriteState(cmd, &cw);
+    dkCmdBufBindVtxAttribState(cmd, nullptr, 0);
+    dkCmdBufBindVtxBufferState(cmd, nullptr, 0);
+    // 3 screen pixels a font pixel at 720p, 4 at 1080p; 8 pixels from the screen's top right corner
+    float px = swap_h_ >= 1080 ? 4.0f : 3.0f;
+    float bw = cols * px, bh = rows * px, margin = 8;
+    SetViewport(float(swap_w_) - bw - margin, margin, bw, bh);
+    SetScissor(0, 0, int32_t(swap_w_), int32_t(swap_h_));
+    dkCmdBufDraw(cmd, DkPrimitive_Triangles, 3, 1, 0, 0);
 }
 
 void DekoBackend::UploadGammaRamp() {
@@ -2234,6 +2396,7 @@ void DekoBackend::Present(const Surface& front) {
     uint64_t ta = TickNs();
     int image = swapchain_.Acquire();
     phase_ns_[kPhAcquire] += TickNs() - ta;
+    UpdateHud();
     DrawFrame(t, image);
     uint64_t tp = TickNs();
     core_.EndWork();

@@ -62,5 +62,9 @@ mem_mhz = 0
 # Needs SaltyNX; without it, it does nothing.
 saltynx = true
 
+# FPS and frame time (ms) counter at the top right. true = on at start. Hold + and - together for 3 seconds to switch
+# it on or off while playing (that is not saved here).
+fps_counter = false
+
 # For development: a sampling profiler writing logs/prof.bin (does not work in emulators). Leave false to play.
 profile = false

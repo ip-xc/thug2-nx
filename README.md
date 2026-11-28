@@ -165,6 +165,10 @@ controller:
 
 Up to 4 controllers (handheld Joy-Cons, a pair or a Pro Controller as player 1). Rumble works.
 
+**FPS counter:** hold **+** and **−** together for 3 seconds (player 1) to show or hide the frame rate and frame time
+(ms) at the top right of the screen. It is off by default (`fps_counter = true` in the settings starts with it on). The
+numbers are averaged over half a second. The game also sees + and − pressed, so it may pause.
+
 ## Settings
 `thug2-settings.toml` next to the NRO. Every option is commented in the file. The most useful:
 
@@ -175,6 +179,7 @@ Up to 4 controllers (handheld Joy-Cons, a pair or a Pro Controller as player 1).
 | `geometry_cache = false` | Upload all geometry every frame (for comparison) |
 | `buttons_by_name = true` | Map A/B/X/Y by letter |
 | `texture_check_frames = 1` | Check every texture every frame (if a texture updates late) |
+| `fps_counter = true` | FPS and frame time counter at the top right from the start (+ and − held for 3 s toggle it) |
 
 ## Debugging
 - `logs/thug2.log`:

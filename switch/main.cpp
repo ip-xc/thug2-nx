@@ -74,6 +74,8 @@ uint32_t g_texture_check_frames = 8;
 bool g_geometry_cache = true;
 // profile: the sampling profiler (profiler.cpp) writes logs/prof.bin
 bool g_profile = false;
+// THUG2 fps_counter: the FPS and frame time counter at the top right is on at start
+bool g_fps_counter = false;
 }  // namespace
 
 namespace host {
@@ -82,6 +84,7 @@ bool UseDeko3d() { return g_renderer == "deko3d"; }
 bool DekoCachedUpload() { return g_dk_cached_upload; }
 uint32_t TextureCheckFrames() { return g_texture_check_frames; }
 bool GeometryCache() { return g_geometry_cache; }
+bool FpsCounter() { return g_fps_counter; }
 }  // namespace host
 
 namespace app {
@@ -108,6 +111,7 @@ toml::table Table() {
                   {"draw_copy", gpu::g_draw_copy.load()},
                   {"saltynx", g_saltynx},
                   {"profile", g_profile},
+                  {"fps_counter", g_fps_counter},
                   {"reuse_constants", gpu::g_reuse_constants.load()},
                   {"cpu_mhz", int64_t(host::ClockWanted("cpu"))},
                   {"gpu_mhz", int64_t(host::ClockWanted("gpu"))},
@@ -167,6 +171,7 @@ void Load() {
     gpu::g_draw_copy = t["draw_copy"].value_or(gpu::g_draw_copy.load());
     g_saltynx = t["saltynx"].value_or(g_saltynx);
     g_profile = t["profile"].value_or(g_profile);
+    g_fps_counter = t["fps_counter"].value_or(g_fps_counter);
     gpu::g_reuse_constants = t["reuse_constants"].value_or(gpu::g_reuse_constants.load());
     for (const char* c : {"cpu", "gpu", "mem"})
         host::SetClockWanted(c, t[std::string(c) + "_mhz"].value_or(host::ClockWanted(c)));

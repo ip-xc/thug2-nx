@@ -26,6 +26,8 @@ bool DekoCachedUpload();
 uint32_t TextureCheckFrames();
 // THUG2: geometry_cache in the settings (deko3d): unchanged vertex and index data drawn from a GPU copy (GRAPHICSMODS.md)
 bool GeometryCache();
+// THUG2: fps_counter in the settings: the FPS counter is on at start (+ and - held for 3 s switch it, deko.cpp)
+bool FpsCounter();
 // cpu_mhz, gpu_mhz, mem_mhz from the settings (clocks.cpp): name is "cpu", "gpu" or "mem", 0 the system's clock
 void SetClockWanted(const char* name, uint32_t mhz);
 uint32_t ClockWanted(const char* name);
